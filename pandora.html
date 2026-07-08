@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pandora • The Greek Myth</title>
+  <style>
+    :root {
+      --stone: #f4f1e9;
+      --terracotta: #c45c26;
+      --deep: #2c2522;
+      --gold: #c9a227;
+      --shadow: rgba(44, 37, 34, 0.15);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Georgia, 'Times New Roman', serif;
+      background: var(--stone);
+      color: var(--deep);
+      line-height: 1.7;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      text-align: center;
+      padding: 80px 0 60px;
+      border-bottom: 1px solid var(--shadow);
+    }
+
+    .greek-key {
+      height: 6px;
+      background: linear-gradient(90deg, 
+        var(--terracotta) 0%, var(--terracotta) 20%, 
+        transparent 20%, transparent 25%, 
+        var(--terracotta) 25%, var(--terracotta) 45%, 
+        transparent 45%, transparent 50%, 
+        var(--terracotta) 50%, var(--terracotta) 70%, 
+        transparent 70%, transparent 75%, 
+        var(--terracotta) 75%, var(--terracotta) 95%, 
+        transparent 95%);
+      background-size: 80px 6px;
+      margin: 24px auto;
+      width: 240px;
+    }
+
+    h1 {
+      font-size: 3.2rem;
+      font-weight: normal;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-style: italic;
+      color: var(--terracotta);
+      font-size: 1.1rem;
+    }
+
+    section {
+      padding: 60px 0;
+    }
+
+    h2 {
+      font-size: 1.65rem;
+      margin-bottom: 24px;
+      position: relative;
+      display: inline-block;
+    }
+
+    h2:after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 48px;
+      height: 2px;
+      background: var(--gold);
+    }
+
+    .story {
+      font-size: 1.08rem;
+      max-width: 640px;
+    }
+
+    .story p {
+      margin-bottom: 20px;
+    }
+
+    .characters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 20px;
+      margin-top: 32px;
+    }
+
+    .char-card {
+      background: white;
+      border: 1px solid var(--shadow);
+      padding: 20px 18px;
+      text-align: center;
+    }
+
+    .char-name {
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+      color: var(--terracotta);
+    }
+
+    .char-role {
+      font-size: 0.9rem;
+      font-style: italic;
+      color: #665d58;
+    }
+
+    .box-section {
+      background: #e8e2d6;
+      padding: 48px 32px;
+      border: 1px solid var(--shadow);
+    }
+
+    .pithos {
+      width: 220px;
+      height: 260px;
+      margin: 0 auto 32px;
+      background: linear-gradient(145deg, #8b5e3c, #5c3f28);
+      border-radius: 110px 110px 40px 40px;
+      position: relative;
+      cursor: pointer;
+      box-shadow: 
+        inset 40px 30px 60px rgba(255,255,255,0.15),
+        inset -30px -20px 50px rgba(0,0,0,0.45),
+        0 20px 40px var(--shadow);
+      transition: transform 0.2s ease;
+    }
+
+    .pithos:hover {
+      transform: scale(1.02);
+    }
+
+    .pithos::before {
+      content: '';
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 140px;
+      height: 18px;
+      background: #3f2a1f;
+      border-radius: 9px;
+    }
+
+    .pithos-label {
+      position: absolute;
+      bottom: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #f4e9d8;
+      font-size: 0.85rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+
+    .lid {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 160px;
+      height: 32px;
+      background: linear-gradient(145deg, #a37a54, #6b4a32);
+      border-radius: 80px 80px 12px 12px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+      z-index: 2;
+    }
+
+    .lid.open {
+      transform: translateX(-50%) rotate(-18deg);
+      top: -30px;
+      left: 68%;
+    }
+
+    .evils {
+      list-style: none;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    .evils li {
+      padding: 12px 20px;
+      background: white;
+      margin-bottom: 8px;
+      border-left: 4px solid var(--terracotta);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all 0.4s ease;
+      font-size: 1.02rem;
+    }
+
+    .evils li.revealed {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hope {
+      max-width: 420px;
+      margin: 28px auto 0;
+      padding: 18px 24px;
+      background: #f4f1e9;
+      border: 2px solid var(--gold);
+      text-align: center;
+      font-style: italic;
+      opacity: 0;
+      transition: opacity 0.6s ease 1.2s;
+    }
+
+    .hope.visible {
+      opacity: 1;
+    }
+
+    .instruction {
+      text-align: center;
+      font-size: 0.95rem;
+      color: #665d58;
+      margin-bottom: 16px;
+    }
+
+    .meaning {
+      font-size: 1.05rem;
+      max-width: 620px;
+    }
+
+    .meaning blockquote {
+      border-left: 4px solid var(--gold);
+      padding-left: 22px;
+      margin: 28px 0;
+      font-style: italic;
+      color: #514942;
+    }
+
+    footer {
+      text-align: center;
+      padding: 48px 0 60px;
+      font-size: 0.9rem;
+      color: #665d58;
+      border-top: 1px solid var(--shadow);
+    }
+
+    .note {
+      font-size: 0.85rem;
+      color: #665d58;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>PANDORA</h1>
+      <div class="greek-key"></div>
+      <p class="subtitle">The First Woman • The Fatal Jar</p>
+    </div>
+  </header>
+
+  <section class="container">
+    <h2>The Myth</h2>
+    <div class="story">
+      <p>In the beginning, the Titan Prometheus stole fire from the gods and gave it to humankind. Zeus, furious at this defiance, sought a fitting punishment.</p>
+      
+      <p>He ordered Hephaestus, the smith of the gods, to fashion a woman from earth and water. Athena breathed life into her. Aphrodite gave her beauty. Hermes gave her a cunning tongue and a curious mind. They named her Pandora — "all-gifted."</p>
+      
+      <p>Zeus sent her to Epimetheus, brother of Prometheus, as a bride. With her came a sealed jar (a <em>pithos</em>), a wedding gift from the gods. Zeus warned that the jar must never be opened.</p>
+      
+      <p>For a time, Pandora resisted. But the weight of the unknown grew heavier than any command. One day, alone, she lifted the lid.</p>
+      
+      <p>Out poured every sorrow known to mortals: Disease, War, Famine, Hatred, Envy, and countless other evils. They scattered across the earth, and suffering entered human life forever.</p>
+      
+      <p>Pandora slammed the lid shut — but too late. All had escaped.</p>
+      
+      <p class="note">Only one thing remained inside the jar: Hope.</p>
+    </div>
+  </section>
+
+  <section class="container">
+    <h2>The Characters</h2>
+    <div class="characters">
+      <div class="char-card">
+        <div class="char-name">Pandora</div>
+        <div class="char-role">The all-gifted woman, first of her kind</div>
+      </div>
+      <div class="char-card">
+        <div class="char-name">Zeus</div>
+        <div class="char-role">King of the gods, architect of the punishment</div>
+      </div>
+      <div class="char-card">
+        <div class="char-name">Prometheus</div>
+        <div class="char-role">Titan who gave fire to humanity</div>
+      </div>
+      <div class="char-card">
+        <div class="char-name">Epimetheus</div>
+        <div class="char-role">Brother of Prometheus, Pandora's husband</div>
+      </div>
+      <div class="char-card">
+        <div class="char-name">Hephaestus</div>
+        <div class="char-role">God of the forge, creator of Pandora's form</div>
+      </div>
+      <div class="char-card">
+        <div class="char-name">Elpis (Hope)</div>
+        <div class="char-role">The last spirit left inside the jar</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container">
+    <h2>Open the Pithos</h2>
+    <p class="instruction">Click the jar to release what lies within.</p>
+    
+    <div class="box-section">
+      <div class="pithos" onclick="openPithos(this)">
+        <div class="lid" id="lid"></div>
+        <div class="pithos-label">ΠΙΘΟΣ</div>
+      </div>
+
+      <ul class="evils" id="evils">
+        <li>Disease</li>
+        <li>War</li>
+        <li>Famine</li>
+        <li>Envy</li>
+        <li>Hatred</li>
+        <li>Greed</li>
+      </ul>
+
+      <div class="hope" id="hope">
+        Only Hope remained.
+      </div>
+    </div>
+  </section>
+
+  <section class="container">
+    <h2>Legacy &amp; Meaning</h2>
+    <div class="meaning">
+      <p>The story of Pandora is one of the oldest explanations for why suffering exists in the world. It mirrors the biblical fall: a single act of disobedience brings hardship to all humanity.</p>
+      
+      <blockquote>
+        "The jar was a prison, not a gift. And yet, in the darkness of what escaped, one light was deliberately left behind."
+      </blockquote>
+      
+      <p>Whether Hope is a comfort or a cruel illusion — a final blessing or the last torment — the myth leaves unanswered. What remains is the question it poses to every generation: <em>what do we do with what is left?</em></p>
+    </div>
+  </section>
+
+  <footer>
+    <p>A retelling of Hesiod's <em>Works and Days</em> and <em>Theogony</em> (c. 700 BCE)</p>
+  </footer>
+
+  <script>
+    // Pure: resets all elements to their initial closed state
+    function resetPithos () {
+      var evils = document.getElementById('evils').children
+      var hope = document.getElementById('hope')
+      var lid = document.getElementById('lid')
+
+      for (var i = 0; i < evils.length; i++) {
+        evils[i].classList.remove('revealed')
+      }
+      hope.classList.remove('visible')
+      lid.classList.remove('open')
+    }
+
+    // Side effect: reveals evils one by one with staggered timing, then shows hope
+    function revealEvils () {
+      var evils = document.getElementById('evils').children
+      var hope = document.getElementById('hope')
+      var delay = 260
+
+      for (var i = 0; i < evils.length; i++) {
+        (function (index) {
+          setTimeout(function () {
+            evils[index].classList.add('revealed')
+          }, delay * (index + 1))
+        })(i)
+      }
+
+      setTimeout(function () {
+        hope.classList.add('visible')
+      }, delay * (evils.length + 2))
+    }
+
+    // Side effect: opens the lid and triggers the release sequence
+    function openPithos (pithosEl) {
+      var lid = document.getElementById('lid')
+
+      // prevent re-triggering while open
+      if (lid.classList.contains('open')) {
+        return
+      }
+
+      lid.classList.add('open')
+
+      // reset first in case user clicks again after completion
+      resetPithos()
+      // re-open lid after reset
+      setTimeout(function () {
+        lid.classList.add('open')
+      }, 30)
+
+      revealEvils()
+    }
+
+    // Side effect: allow pressing 'r' to reset the interactive
+    function initKeyboard () {
+      document.addEventListener('keydown', function (e) {
+        if (e.key.toLowerCase() === 'r') {
+          resetPithos()
+        }
+      })
+    }
+
+    // Side effect: initialize keyboard listener on load
+    function init () {
+      initKeyboard()
+    }
+
+    init()
+  </script>
+</body>
+</html>

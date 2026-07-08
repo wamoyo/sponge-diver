@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegean Diver · Sponge Beds of the Archipelago</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <h1>AEGEAN DIVER</h1>
+      <p class="subtitle">Sponge beds, sunken relics, and the breath between</p>
+      <div class="greek-key"></div>
+    </header>
+
+    <div class="layout">
+      <aside class="side" id="harbor">
+        <div class="vitals">
+          <div class="vital">
+            <label>Drachmae</label>
+            <b id="stat-coins">0 δ</b>
+          </div>
+          <div class="vital">
+            <label>Level</label>
+            <b id="stat-level">Lv 0</b>
+          </div>
+          <div class="vital">
+            <label>Breath</label>
+            <b id="stat-breath">12s</b>
+          </div>
+          <div class="vital">
+            <label>Speed</label>
+            <b id="stat-speed">95</b>
+          </div>
+          <div class="vital">
+            <label>Carry</label>
+            <b id="stat-carry">4</b>
+          </div>
+          <div class="vital">
+            <label>Best depth</label>
+            <b id="stat-depth">0 m</b>
+          </div>
+        </div>
+
+        <div class="xp-row">
+          <div class="xp-meta">
+            <span>Experience</span>
+            <span id="stat-xp">0 / 40 XP</span>
+          </div>
+          <div class="xp-track">
+            <div class="xp-fill" id="xp-bar"></div>
+          </div>
+        </div>
+
+        <button type="button" class="btn ghost" id="btn-back" hidden>← Back to harbor</button>
+
+        <div id="panel-main">
+          <div class="btn-col">
+            <button type="button" class="btn primary" id="btn-dive">Dive</button>
+            <button type="button" class="btn" id="btn-shop">Gear Shop</button>
+            <button type="button" class="btn" id="btn-train">Temple Training</button>
+            <button type="button" class="btn" id="btn-stats">Chronicle</button>
+            <button type="button" class="btn ghost" id="btn-reset">Reset progress</button>
+          </div>
+          <p class="hint">
+            Swim with WASD or arrows. Collect sponges in the shallows,
+            relics in the dark. Surface at your boat (E / Space) before breath runs out.
+            XP, training, and gear all make you stronger.
+          </p>
+        </div>
+
+        <div id="panel-shop" hidden>
+          <h2 class="panel-title">Gear Shop</h2>
+          <div id="shop-list"></div>
+        </div>
+
+        <div id="panel-train" hidden>
+          <h2 class="panel-title">Temple Training</h2>
+          <div id="train-list"></div>
+        </div>
+
+        <div id="panel-stats" hidden>
+          <h2 class="panel-title">Chronicle</h2>
+          <div id="stats-body"></div>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div id="canvas-wrap">
+          <canvas id="game" width="800" height="480"></canvas>
+        </div>
+        <div id="dive-chrome" hidden>
+          Reach the boat at the surface · E / Space to sell · Esc to abort dive
+        </div>
+      </section>
+    </div>
+
+    <footer class="foot">
+      Ancient waters · Modern hunger for upgrades · Progress saves in this browser
+    </footer>
+  </div>
+
+  <div class="modal" id="result" hidden>
+    <div class="modal-card">
+      <h2 id="result-title">Safe on deck!</h2>
+      <div id="result-body"></div>
+      <button type="button" class="btn primary" id="btn-result-ok">Return to harbor</button>
+    </div>
+  </div>
+
+  <script src="js/pure/loot.js"></script>
+  <script src="js/pure/gear.js"></script>
+  <script src="js/pure/stats.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/dive.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

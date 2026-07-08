@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegean Diver · Character Lab</title>
+  <style>
+    :root {
+      --bg: #0d2a36;
+      --panel: #1a303c;
+      --gold: #c9a227;
+      --stone: #f4f1e9;
+      --sea: #1a7a8c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Georgia, serif;
+      background: linear-gradient(165deg, #0a2030, #1a2a32 50%, #2c2522);
+      color: var(--stone);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    h1 {
+      font-weight: normal;
+      letter-spacing: 0.1em;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .sub {
+      text-align: center;
+      color: var(--gold);
+      font-style: italic;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+    }
+    a.back {
+      color: var(--gold);
+      display: inline-block;
+      margin-bottom: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 16px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(201,162,39,0.3);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .panel h2 {
+      color: var(--gold);
+      font-weight: normal;
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+      letter-spacing: 0.06em;
+    }
+    label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin: 10px 0 4px;
+      color: rgba(244,241,233,0.75);
+    }
+    input[type=range] { width: 100%; }
+    .checks label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: flex-start;
+      margin: 6px 0;
+    }
+    .stage-wrap {
+      background: #0a2030;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+      overflow: hidden;
+      position: relative;
+    }
+    canvas#stage {
+      display: block;
+      width: 100%;
+      height: auto;
+      background:
+        radial-gradient(ellipse at 50% 20%, #3db8c9 0%, transparent 50%),
+        linear-gradient(180deg, #1a7a8c 0%, #0d4f63 40%, #021018 100%);
+    }
+    .roster {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .card {
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .card canvas {
+      display: block;
+      margin: 0 auto 6px;
+      background: rgba(10,40,55,0.9);
+      border-radius: 6px;
+    }
+    .card span {
+      font-size: 0.78rem;
+      color: rgba(244,241,233,0.65);
+    }
+    .hint {
+      font-size: 0.8rem;
+      color: rgba(244,241,233,0.45);
+      margin-top: 12px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <a class="back" href="index.html">← Back to game</a>
+  <h1>CHARACTER LAB</h1>
+  <p class="sub">SVG sprites · tweak diver · review the cast</p>
+
+  <div class="grid">
+    <aside class="panel">
+      <h2>Diver controls</h2>
+      <label>Fitness <b id="v-fit">0%</b></label>
+      <input type="range" id="fit" min="0" max="100" value="20">
+
+      <label>Fins <b id="v-fins">0</b></label>
+      <input type="range" id="fins" min="0" max="5" value="0">
+
+      <label>Mask <b id="v-mask">0</b></label>
+      <input type="range" id="mask" min="0" max="3" value="0">
+
+      <label>Lead belt <b id="v-lead">0</b></label>
+      <input type="range" id="lead" min="0" max="4" value="0">
+
+      <label>Knife <b id="v-knife">0</b></label>
+      <input type="range" id="knife" min="0" max="3" value="0">
+
+      <label>Net <b id="v-net">0</b></label>
+      <input type="range" id="net" min="0" max="5" value="0">
+
+      <label>Amulet <b id="v-amulet">0</b></label>
+      <input type="range" id="amulet" min="0" max="4" value="0">
+
+      <label>Lens <b id="v-lens">0</b></label>
+      <input type="range" id="lens" min="0" max="4" value="0">
+
+      <div class="checks">
+        <label><input type="checkbox" id="bag"> Has loot in bag</label>
+        <label><input type="checkbox" id="anim" checked> Animate kick / swim</label>
+      </div>
+
+      <p class="hint">
+        This lab uses the same <code>js/sprites.js</code> SVG builders as the game.
+        Change a slider → sprite rebuilds. Open DevTools if something fails.
+      </p>
+    </aside>
+
+    <section>
+      <div class="panel stage-wrap">
+        <canvas id="stage" width="800" height="360"></canvas>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <h2>Cast roster</h2>
+        <div class="roster" id="roster"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/sprites.js"></script>
+  <script>
+    var stage = document.getElementById('stage')
+    var ctx = stage.getContext('2d')
+    var t0 = performance.now()
+
+    var ids = ['fit', 'fins', 'mask', 'lead', 'knife', 'net', 'amulet', 'lens']
+    ids.forEach(function (id) {
+      document.getElementById(id).addEventListener('input', syncLabels)
+    })
+
+    function syncLabels () {
+      document.getElementById('v-fit').textContent = document.getElementById('fit').value + '%'
+      ;['fins', 'mask', 'lead', 'knife', 'net', 'amulet', 'lens'].forEach(function (id) {
+        document.getElementById('v-' + id).textContent = document.getElementById(id).value
+      })
+    }
+    syncLabels()
+
+    function readOpts (kick) {
+      return {
+        fit: document.getElementById('fit').value / 100,
+        fins: +document.getElementById('fins').value,
+        mask: +document.getElementById('mask').value,
+        lead: +document.getElementById('lead').value,
+        knife: +document.getElementById('knife').value,
+        net: +document.getElementById('net').value,
+        amulet: +document.getElementById('amulet').value,
+        lens: +document.getElementById('lens').value,
+        bag: document.getElementById('bag').checked,
+        kick: kick
+      }
+    }
+
+    function frame (now) {
+      var t = (now - t0) / 1000
+      var anim = document.getElementById('anim').checked
+      var kick = anim ? Math.sin(t * 6) : 0
+      var opts = readOpts(kick)
+      var key = diverSpriteKey(opts)
+      var img = getSpriteImage(key, buildDiverSvg(opts))
+
+      ctx.clearRect(0, 0, stage.width, stage.height)
+
+      // depth stripes
+      ctx.fillStyle = 'rgba(255,255,255,0.03)'
+      for (var i = 0; i < 6; i++) {
+        ctx.fillRect(i * 140, 0, 2, stage.height)
+      }
+
+      // swim angles — large previews
+      var poses = [
+        { x: 150, y: 170, a: 0, label: 'level swim', sc: 1.35 },
+        { x: 400, y: 110, a: 0.95, label: 'diving', sc: 1.2 },
+        { x: 400, y: 270, a: -0.55, label: 'ascending', sc: 1.2 },
+        { x: 660, y: 170, a: Math.PI, label: 'left', sc: 1.35 }
+      ]
+      poses.forEach(function (p) {
+        var dw = 112 * p.sc
+        var dh = 60 * p.sc
+        ctx.save()
+        ctx.translate(p.x, p.y)
+        ctx.rotate(p.a)
+        if (img) {
+          ctx.drawImage(img, -dw * 0.42, -dh / 2, dw, dh)
+        } else {
+          ctx.scale(p.sc, p.sc)
+          drawDiverFallback(ctx, opts)
+        }
+        ctx.restore()
+        ctx.fillStyle = 'rgba(255,255,255,0.45)'
+        ctx.font = '12px Georgia'
+        ctx.textAlign = 'center'
+        ctx.fillText(p.label, p.x, p.y + 58)
+      })
+
+      // fitness strip
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'
+      ctx.fillRect(20, 16, 200, 28)
+      ctx.fillStyle = '#c9a227'
+      ctx.font = '13px Georgia'
+      ctx.textAlign = 'left'
+      ctx.fillText('Live diver  ·  fitness ' + Math.round(opts.fit * 100) + '%', 28, 34)
+
+      requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+
+    // roster cards
+    var roster = document.getElementById('roster')
+    var cast = [
+      { name: 'Novice', svg: function () { return buildDiverSvg({ fit: 0, kick: 0 }) } },
+      { name: 'Veteran', svg: function () { return buildDiverSvg({ fit: 0.85, fins: 3, mask: 2, lead: 2, knife: 2, net: 2, amulet: 2, bag: true, kick: 0 }) } },
+      { name: 'Poseidon (idle)', svg: function () { return buildPoseidonSvg({ awake: false, facing: -1, thrust: 0, attack: 'idle' }) } },
+      { name: 'Poseidon (ready)', svg: function () { return buildPoseidonSvg({ awake: true, facing: 1, thrust: -20, attack: 'windup' }) } },
+      { name: 'Jellyfish', svg: buildJellySvg },
+      { name: 'Eel', svg: function () { return buildEelSvg(false) } },
+      { name: 'Moray', svg: function () { return buildEelSvg(true) } },
+      { name: 'Reef shark', svg: function () { return buildSharkSvg(false) } },
+      { name: 'Abyss shark', svg: function () { return buildSharkSvg(true) } },
+      { name: 'Squid', svg: buildSquidSvg },
+      { name: 'Urchin', svg: buildUrchinSvg },
+      { name: 'Ketos', svg: buildKetosSvg }
+    ]
+
+    cast.forEach(function (c, idx) {
+      var card = document.createElement('div')
+      card.className = 'card'
+      var cnv = document.createElement('canvas')
+      cnv.width = 120
+      cnv.height = 100
+      card.appendChild(cnv)
+      var sp = document.createElement('span')
+      sp.textContent = c.name
+      card.appendChild(sp)
+      roster.appendChild(card)
+
+      var svg = c.svg()
+      var key = 'lab_' + idx
+      var img = getSpriteImage(key, svg)
+      function paint () {
+        var cctx = cnv.getContext('2d')
+        cctx.clearRect(0, 0, cnv.width, cnv.height)
+        var im = SPRITE_CACHE[key]
+        if (im) {
+          var sc = Math.min((cnv.width - 16) / im.width, (cnv.height - 16) / im.height)
+          var dw = im.width * sc
+          var dh = im.height * sc
+          cctx.drawImage(im, (cnv.width - dw) / 2, (cnv.height - dh) / 2, dw, dh)
+        } else {
+          requestAnimationFrame(paint)
+        }
+      }
+      requestAnimationFrame(paint)
+    })
+  </script>
+</body>
+</html>
