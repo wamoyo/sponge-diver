@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0d3a48">
   <title>Aegean Diver · Sponge Beds of the Archipelago</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -64,9 +67,9 @@
             <button type="button" class="btn ghost" id="btn-reset">Reset progress</button>
           </div>
           <p class="hint">
-            Swim with WASD or arrows. Collect sponges in the shallows,
-            relics in the dark. Surface at your boat (E / Space) before breath runs out.
-            XP, training, and gear all make you stronger.
+            <span class="hint-desktop">Swim with WASD or arrows. Surface at your boat (E / Space).</span>
+            <span class="hint-mobile">Use the on-screen stick to swim. Tap <b>Surface</b> at the boat.</span>
+            Collect sponges in the shallows, relics in the dark. XP, training, and gear make you stronger.
           </p>
         </div>
 
@@ -89,9 +92,22 @@
       <section class="stage">
         <div id="canvas-wrap">
           <canvas id="game" width="800" height="480"></canvas>
+          <!-- Mobile / touch overlay (shown while diving) -->
+          <div id="touch-controls" hidden>
+            <div id="stick-zone" aria-label="Swim stick">
+              <div id="stick-base">
+                <div id="stick-knob"></div>
+              </div>
+            </div>
+            <div id="touch-actions">
+              <button type="button" class="touch-btn" id="btn-surface">Surface</button>
+              <button type="button" class="touch-btn ghost" id="btn-abort">End dive</button>
+            </div>
+          </div>
         </div>
         <div id="dive-chrome" hidden>
-          Reach the boat at the surface · E / Space to sell · Esc to abort dive
+          <span class="hint-desktop">Boat at surface · E / Space to sell · Esc abort</span>
+          <span class="hint-mobile">Stick to swim · Surface at boat · End dive to abort</span>
         </div>
       </section>
     </div>

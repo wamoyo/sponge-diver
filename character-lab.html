@@ -138,25 +138,17 @@
       <label>Mask <b id="v-mask">0</b></label>
       <input type="range" id="mask" min="0" max="3" value="0">
 
-      <label>Lead belt <b id="v-lead">0</b></label>
-      <input type="range" id="lead" min="0" max="4" value="0">
-
-      <label>Knife <b id="v-knife">0</b></label>
-      <input type="range" id="knife" min="0" max="3" value="0">
-
-      <label>Net <b id="v-net">0</b></label>
-      <input type="range" id="net" min="0" max="5" value="0">
-
-      <label>Amulet <b id="v-amulet">0</b></label>
-      <input type="range" id="amulet" min="0" max="4" value="0">
-
       <label>Lens <b id="v-lens">0</b></label>
       <input type="range" id="lens" min="0" max="4" value="0">
 
       <div class="checks">
-        <label><input type="checkbox" id="bag"> Has loot in bag</label>
+        <label><input type="checkbox" id="knifeDrawn"> Knife drawn (auto in game)</label>
         <label><input type="checkbox" id="anim" checked> Animate kick / swim</label>
       </div>
+      <p class="hint" style="margin-top:8px">
+        Lead belt, net, and amulet are gameplay-only (not drawn).
+        Knife only appears when cutting kelp or scaring eels.
+      </p>
 
       <p class="hint">
         This lab uses the same <code>js/sprites.js</code> SVG builders as the game.
@@ -182,14 +174,14 @@
     var ctx = stage.getContext('2d')
     var t0 = performance.now()
 
-    var ids = ['fit', 'fins', 'mask', 'lead', 'knife', 'net', 'amulet', 'lens']
+    var ids = ['fit', 'fins', 'mask', 'lens']
     ids.forEach(function (id) {
       document.getElementById(id).addEventListener('input', syncLabels)
     })
 
     function syncLabels () {
       document.getElementById('v-fit').textContent = document.getElementById('fit').value + '%'
-      ;['fins', 'mask', 'lead', 'knife', 'net', 'amulet', 'lens'].forEach(function (id) {
+      ;['fins', 'mask', 'lens'].forEach(function (id) {
         document.getElementById('v-' + id).textContent = document.getElementById(id).value
       })
     }
@@ -200,13 +192,9 @@
         fit: document.getElementById('fit').value / 100,
         fins: +document.getElementById('fins').value,
         mask: +document.getElementById('mask').value,
-        lead: +document.getElementById('lead').value,
-        knife: +document.getElementById('knife').value,
-        net: +document.getElementById('net').value,
-        amulet: +document.getElementById('amulet').value,
         lens: +document.getElementById('lens').value,
-        bag: document.getElementById('bag').checked,
-        kick: kick
+        kick: kick,
+        knifeDrawn: document.getElementById('knifeDrawn').checked
       }
     }
 
@@ -268,7 +256,8 @@
     var roster = document.getElementById('roster')
     var cast = [
       { name: 'Novice', svg: function () { return buildDiverSvg({ fit: 0, kick: 0 }) } },
-      { name: 'Veteran', svg: function () { return buildDiverSvg({ fit: 0.85, fins: 3, mask: 2, lead: 2, knife: 2, net: 2, amulet: 2, bag: true, kick: 0 }) } },
+      { name: 'Veteran', svg: function () { return buildDiverSvg({ fit: 0.85, fins: 3, mask: 2, lens: 1, kick: 0 }) } },
+      { name: 'Knife out', svg: function () { return buildDiverSvg({ fit: 0.5, fins: 2, knifeDrawn: true, kick: 0.2 }) } },
       { name: 'Poseidon (idle)', svg: function () { return buildPoseidonSvg({ awake: false, facing: -1, thrust: 0, attack: 'idle' }) } },
       { name: 'Poseidon (ready)', svg: function () { return buildPoseidonSvg({ awake: true, facing: 1, thrust: -20, attack: 'windup' }) } },
       { name: 'Jellyfish', svg: buildJellySvg },

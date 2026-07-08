@@ -14,29 +14,48 @@ function init () {
   ctx = canvas.getContext('2d')
   resizeCanvas()
   window.addEventListener('resize', resizeCanvas)
+  window.addEventListener('orientationchange', function () {
+    setTimeout(resizeCanvas, 150)
+  })
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', resizeCanvas)
+  }
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
 
   bindHarborUi()
+  bindTouchControls()
   refreshHarbor()
   requestAnimationFrame(frame)
 }
 
-// Side effect: fit canvas to container (large in dive mode)
+// Pure: true when device likely has a finger primary input
+function isTouchDevice () {
+  return (
+    ('ontouchstart' in window) ||
+    (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+  )
+}
+
+// Side effect: fit canvas to container (works on narrow phones)
 function resizeCanvas () {
   var wrap = document.getElementById('canvas-wrap')
   var diving = document.body.classList.contains('diving')
-  var wrapW = wrap.clientWidth || window.innerWidth - 32
+  var vw = window.visualViewport ? window.visualViewport.width : window.innerWidth
+  var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight
+  var wrapW = wrap.clientWidth || (vw - 24)
+  var pad = diving ? 16 : 32
   var maxW = diving
-    ? Math.min(window.innerWidth - 28, Math.max(wrapW, 640))
+    ? Math.min(vw - pad, wrapW)
     : Math.min(960, wrapW)
   var maxH = diving
-    ? Math.min(Math.floor(window.innerHeight * 0.78), 780)
-    : Math.min(520, Math.floor(window.innerHeight * 0.55))
-  canvas.width = Math.max(480, maxW)
-  canvas.height = Math.max(diving ? 420 : 340, maxH)
-  // CSS size matches backing store so it is not scaled down tiny
-  canvas.style.width = canvas.width + 'px'
+    ? Math.min(Math.floor(vh * (isTouchDevice() ? 0.62 : 0.78)), isTouchDevice() ? 520 : 780)
+    : Math.min(520, Math.floor(vh * 0.45))
+  // never force wider than the phone
+  canvas.width = Math.max(280, Math.floor(maxW))
+  canvas.height = Math.max(diving ? 260 : 220, Math.floor(maxH))
+  canvas.style.width = '100%'
   canvas.style.height = canvas.height + 'px'
   wrap.style.minHeight = canvas.height + 'px'
 }
@@ -64,6 +83,149 @@ function onKeyUp (e) {
   if (mode === 'dive' && dive) {
     dive.keys[e.key] = false
   }
+}
+
+// Side effect: virtual stick + surface / abort buttons for phones
+function bindTouchControls () {
+  var zone = document.getElementById('stick-zone')
+  var base = document.getElementById('stick-base')
+  var knob = document.getElementById('stick-knob')
+  var surfaceBtn = document.getElementById('btn-surface')
+  var abortBtn = document.getElementById('btn-abort')
+  var activeId = null
+  var maxR = 48
+
+  function setStick (nx, ny) {
+    if (!dive) return
+    dive.stick.x = nx
+    dive.stick.y = ny
+    if (knob) {
+      knob.style.transform = 'translate(' + (nx * maxR) + 'px,' + (ny * maxR) + 'px)'
+    }
+  }
+
+  function clearStick () {
+    activeId = null
+    setStick(0, 0)
+    if (knob) knob.style.transform = 'translate(0,0)'
+  }
+
+  function pointFromEvent (e, el) {
+    var t = e
+    if (e.touches && e.touches.length) t = e.touches[0]
+    else if (e.changedTouches && e.changedTouches.length) t = e.changedTouches[0]
+    var rect = el.getBoundingClientRect()
+    return {
+      x: t.clientX - rect.left - rect.width / 2,
+      y: t.clientY - rect.top - rect.height / 2
+    }
+  }
+
+  function onStickStart (e) {
+    if (mode !== 'dive' || !dive) return
+    e.preventDefault()
+    activeId = e.pointerId != null ? e.pointerId : 'touch'
+    if (zone.setPointerCapture && e.pointerId != null) {
+      try { zone.setPointerCapture(e.pointerId) } catch (err) {}
+    }
+    onStickMove(e)
+  }
+
+  function onStickMove (e) {
+    if (mode !== 'dive' || !dive || activeId === null) return
+    if (e.pointerId != null && activeId !== e.pointerId) return
+    e.preventDefault()
+    var p = pointFromEvent(e, base || zone)
+    var len = Math.sqrt(p.x * p.x + p.y * p.y) || 1
+    var cl = Math.min(len, maxR)
+    var nx = (p.x / len) * (cl / maxR)
+    var ny = (p.y / len) * (cl / maxR)
+    setStick(nx, ny)
+  }
+
+  function onStickEnd (e) {
+    if (e.pointerId != null && activeId !== e.pointerId) return
+    e.preventDefault()
+    clearStick()
+  }
+
+  if (zone) {
+    zone.addEventListener('pointerdown', onStickStart)
+    zone.addEventListener('pointermove', onStickMove)
+    zone.addEventListener('pointerup', onStickEnd)
+    zone.addEventListener('pointercancel', onStickEnd)
+    // fallback touch events for older browsers
+    zone.addEventListener('touchstart', onStickStart, { passive: false })
+    zone.addEventListener('touchmove', onStickMove, { passive: false })
+    zone.addEventListener('touchend', onStickEnd, { passive: false })
+    zone.addEventListener('touchcancel', onStickEnd, { passive: false })
+  }
+
+  // drag anywhere on canvas also steers (relative to canvas center of player)
+  function onCanvasPointer (e, ending) {
+    if (mode !== 'dive' || !dive || dive.ended) return
+    // ignore if interacting with stick overlay
+    if (e.target && e.target.closest && e.target.closest('#touch-controls')) return
+    if (ending) {
+      if (dive._canvasSteer) {
+        dive._canvasSteer = false
+        clearStick()
+      }
+      return
+    }
+    // only use canvas drag when no virtual stick finger is active
+    if (activeId !== null) return
+    e.preventDefault()
+    dive._canvasSteer = true
+    var rect = canvas.getBoundingClientRect()
+    var t = e.touches && e.touches[0] ? e.touches[0] : e
+    var cx = t.clientX - rect.left
+    var cy = t.clientY - rect.top
+    // direction from canvas center (simple + reliable on phones)
+    var dx = (cx / rect.width) * 2 - 1
+    var dy = (cy / rect.height) * 2 - 1
+    var len = Math.sqrt(dx * dx + dy * dy) || 1
+    var mag = Math.min(1, len)
+    setStick((dx / len) * mag, (dy / len) * mag)
+  }
+
+  canvas.addEventListener('pointerdown', function (e) { onCanvasPointer(e, false) })
+  canvas.addEventListener('pointermove', function (e) {
+    if (dive && dive._canvasSteer) onCanvasPointer(e, false)
+  })
+  canvas.addEventListener('pointerup', function (e) { onCanvasPointer(e, true) })
+  canvas.addEventListener('pointercancel', function (e) { onCanvasPointer(e, true) })
+  canvas.addEventListener('touchstart', function (e) { onCanvasPointer(e, false) }, { passive: false })
+  canvas.addEventListener('touchmove', function (e) {
+    if (dive && dive._canvasSteer) onCanvasPointer(e, false)
+  }, { passive: false })
+  canvas.addEventListener('touchend', function (e) { onCanvasPointer(e, true) }, { passive: false })
+
+  if (surfaceBtn) {
+    surfaceBtn.addEventListener('click', function (e) {
+      e.preventDefault()
+      if (mode === 'dive' && dive) requestSurface(dive)
+    })
+  }
+  if (abortBtn) {
+    abortBtn.addEventListener('click', function (e) {
+      e.preventDefault()
+      if (mode === 'dive' && dive && !dive.ended) endDive(dive, 'surface')
+    })
+  }
+}
+
+// Side effect: show / hide on-screen controls for dive mode
+function setTouchControlsVisible (visible) {
+  var el = document.getElementById('touch-controls')
+  if (!el) return
+  var show = visible && isTouchDevice()
+  el.hidden = !show
+  if (!show && dive) {
+    dive.stick.x = 0
+    dive.stick.y = 0
+  }
+  document.body.classList.toggle('touch-ui', show)
 }
 
 // Side effect: main rAF loop
@@ -374,6 +536,7 @@ function startDive () {
   document.getElementById('harbor').hidden = true
   document.getElementById('dive-chrome').hidden = false
   document.body.classList.add('diving')
+  setTouchControlsVisible(true)
   // reflow then size canvas to full stage (harbor column is gone)
   requestAnimationFrame(function () {
     resizeCanvas()
@@ -437,6 +600,7 @@ function closeResult () {
   document.getElementById('harbor').hidden = false
   document.getElementById('dive-chrome').hidden = true
   document.body.classList.remove('diving')
+  setTouchControlsVisible(false)
   canvas.style.width = ''
   canvas.style.height = ''
   refreshHarbor()

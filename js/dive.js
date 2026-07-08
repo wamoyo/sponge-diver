@@ -53,7 +53,9 @@ function createDive (stats, gear) {
       invuln: 0,
       // body angle: 0 = head right, PI/2 = head down (swim frame of ref)
       angle: -Math.PI / 2,
-      kickPhase: 0
+      kickPhase: 0,
+      // seconds of knife flash when used on eels / morays
+      knifeFlash: 0
     },
     boatX: WORLD_WIDTH * 0.5,
     worldH: worldH,
@@ -62,6 +64,8 @@ function createDive (stats, gear) {
     bubbles: [],
     particles: [],
     keys: {},
+    // mobile / pointer stick: { x: -1..1, y: -1..1 }
+    stick: { x: 0, y: 0 },
     stats: stats,
     gear: gear || {},
     inkT: 0,
@@ -312,6 +316,7 @@ function stepDive (dive, dt) {
   if (dive.entangled > 0) dive.entangled -= dt
   if (dive.inkT > 0) dive.inkT -= dt
   if (dive.haulMsgT > 0) dive.haulMsgT -= dt
+  if (dive.player.knifeFlash > 0) dive.player.knifeFlash -= dt
 
   var p = dive.player
   var st = dive.stats
@@ -319,13 +324,17 @@ function stepDive (dive, dt) {
   var depth = depthMeters(p.y)
   var loadW = bagWeight(dive.bag)
 
-  // input
+  // input (keyboard + mobile stick / canvas drag)
   var ax = 0
   var ay = 0
   if (dive.keys['ArrowLeft'] || dive.keys['a'] || dive.keys['A']) ax -= 1
   if (dive.keys['ArrowRight'] || dive.keys['d'] || dive.keys['D']) ax += 1
   if (dive.keys['ArrowUp'] || dive.keys['w'] || dive.keys['W']) ay -= 1
   if (dive.keys['ArrowDown'] || dive.keys['s'] || dive.keys['S']) ay += 1
+  if (dive.stick) {
+    ax += dive.stick.x || 0
+    ay += dive.stick.y || 0
+  }
 
   var speedMul = dive.entangled > 0 ? 0.35 : 1
   // heavy haul: chest / full bag makes you slog
@@ -483,6 +492,7 @@ function stepHazards (dive, dt) {
         if (canScare && h.biteCd <= 0) {
           h.vx = (h.x < p.x ? -1 : 1) * 130
           h.biteCd = h.kind === 'moray' ? 1.8 : 2.5
+          p.knifeFlash = Math.max(p.knifeFlash || 0, 1.1)
           showMsg(dive, h.kind === 'moray' ? 'Knife drives the moray back!' : 'Knife! Eel flees.')
           burst(dive, h.x, h.y, '#7dcea0', 6)
         } else if (h.biteCd <= 0) {
@@ -548,7 +558,9 @@ function stepHazards (dive, dt) {
     if (h.kind === 'kelp') {
       if (under && rectHit(p.x, p.y, 10, h.x - h.w / 2, h.y, h.w, h.h)) {
         if (dive.stats.knife > 0) {
+          // knife out while cutting free
           dive.entangled = Math.max(dive.entangled, 0.05)
+          p.knifeFlash = Math.max(p.knifeFlash || 0, 0.35)
         } else {
           dive.entangled = Math.max(dive.entangled, 0.35)
         }

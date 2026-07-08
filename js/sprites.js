@@ -39,7 +39,8 @@ function lerpHex (a, b, t) {
 
 // Pure: build diver SVG facing +x (head right). Kick -1..1 for leg offset.
 // Style: same flat readable language as Poseidon — filled shapes, not stroke-soup.
-// opts: { fit, fins, mask, lead, knife, net, amulet, lens, bag, kick }
+// opts: { fit, fins, mask, lens, kick, knifeDrawn }
+// (lead / net / amulet are gameplay-only — not drawn)
 function buildDiverSvg (opts) {
   var o = opts || {}
   var fit = o.fit || 0
@@ -62,25 +63,15 @@ function buildDiverSvg (opts) {
   var ankle2 = 6 + k2
   var finLen = o.fins > 0 ? 20 + o.fins * 2.5 : 0
   var finCol = o.fins >= 4 ? '#0e8a7a' : o.fins >= 2 ? '#1a6b6b' : '#1a4050'
-  var uid = 'd' + Math.round(fit * 10) + (o.fins | 0) + (o.lens | 0) + (o.mask | 0)
+  var knifeDrawn = !!o.knifeDrawn
 
   var s = []
   s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -30 112 60" width="224" height="120">')
-  s.push('<defs>')
-  s.push('<linearGradient id="skin' + uid + '" x1="0" y1="0" x2="0" y2="1">')
-  s.push('<stop offset="0%" stop-color="' + c.skin + '"/>')
-  s.push('<stop offset="100%" stop-color="' + c.skinDeep + '"/>')
-  s.push('</linearGradient>')
-  if (o.lens > 0) {
-    s.push('<radialGradient id="lamp' + uid + '" cx="55%" cy="50%" r="50%">')
-    s.push('<stop offset="0%" stop-color="#ffdc78" stop-opacity="0.5"/>')
-    s.push('<stop offset="100%" stop-color="#ffdc78" stop-opacity="0"/>')
-    s.push('</radialGradient>')
-  }
-  s.push('</defs>')
 
+  // soft lamp glow (simple translucent discs — no harsh black halo)
   if (o.lens > 0) {
-    s.push('<circle cx="8" cy="0" r="' + (24 + o.lens * 3) + '" fill="url(#lamp' + uid + ')"/>')
+    s.push('<circle cx="10" cy="0" r="' + (20 + o.lens * 2) + '" fill="#ffdc78" fill-opacity="0.18"/>')
+    s.push('<circle cx="12" cy="0" r="' + (10 + o.lens) + '" fill="#ffe9a0" fill-opacity="0.22"/>')
   }
 
   // —— LEGS — longer so feet/fins stay attached to the body ——
@@ -112,90 +103,64 @@ function buildDiverSvg (opts) {
     s.push('<path d="M' + (ankleX - 3) + ' ' + (ankle2 - 2) + ' Q' + ankleX + ' ' + ankle2 + ' ' + (ankleX - 3) + ' ' + (ankle2 + 2) + '" stroke="#5a3a22" stroke-width="1.2" fill="none"/>')
   }
 
-  // —— TORSO ——
-  s.push('<ellipse cx="-1" cy="0" rx="' + (chestRx + 1) + '" ry="' + (chestRy + 0.5) + '" fill="' + c.skinDeep + '"/>')
-  s.push('<ellipse cx="1" cy="0" rx="' + chestRx + '" ry="' + chestRy + '" fill="url(#skin' + uid + ')"/>')
-  // shoulder mass (fit)
-  s.push('<ellipse cx="8" cy="-1" rx="' + (5 + fit * 1.5) + '" ry="' + (5.5 + fit) + '" fill="' + c.skin + '"/>')
-
-  // light pec suggestion when fit
-  if (fit > 0.35) {
-    s.push('<ellipse cx="4" cy="-2" rx="5" ry="3" fill="#fff" fill-opacity="' + (0.06 + fit * 0.08) + '"/>')
+  // —— TORSO (solid fills only — gradients rendered black in some paths) ——
+  s.push('<ellipse cx="0" cy="0" rx="' + chestRx + '" ry="' + chestRy + '" fill="' + c.skin + '"/>')
+  // belly shade
+  s.push('<ellipse cx="-2" cy="2" rx="' + (chestRx * 0.7) + '" ry="' + (chestRy * 0.55) + '" fill="' + c.skinDeep + '" fill-opacity="0.35"/>')
+  // shoulder / upper chest
+  s.push('<ellipse cx="8" cy="-1" rx="' + (5.5 + fit * 1.5) + '" ry="' + (5.5 + fit) + '" fill="' + c.skin + '"/>')
+  if (fit > 0.4) {
+    s.push('<ellipse cx="6" cy="-2.5" rx="3.5" ry="2.2" fill="' + c.skinDeep + '" fill-opacity="0.25"/>')
   }
 
-  // terracotta perizoma — bright wrap at hips (reads even under gear)
-  s.push('<ellipse cx="-8" cy="0" rx="7.5" ry="' + (chestRy + 0.5) + '" fill="' + c.cloth + '"/>')
-  s.push('<ellipse cx="-7" cy="-1.5" rx="4" ry="' + (chestRy * 0.55) + '" fill="' + c.clothLite + '" fill-opacity="0.75"/>')
+  // terracotta perizoma at hips
+  s.push('<ellipse cx="-9" cy="0" rx="8" ry="' + (chestRy + 0.2) + '" fill="' + c.cloth + '"/>')
+  s.push('<ellipse cx="-8" cy="-2" rx="4.5" ry="' + (chestRy * 0.5) + '" fill="' + c.clothLite + '" fill-opacity="0.8"/>')
 
-  // lead belt — weight studs only (no thick black ring over the body)
-  if (o.lead > 0) {
-    s.push('<path d="M-6,-' + (chestRy * 0.55) + ' Q2,-' + (chestRy * 0.7) + ' 6,-2 Q2,' +
-      (chestRy * 0.7) + ' -6,' + (chestRy * 0.55) +
-      '" fill="none" stroke="#4a4038" stroke-width="1.6"/>')
-    for (var w = 0; w < Math.min(4, o.lead + 1); w++) {
-      var wy = -3.5 + w * 2.4
-      s.push('<rect x="-1.5" y="' + wy + '" width="4.5" height="2.2" rx="0.5" fill="#7a7870" stroke="#c9a227" stroke-width="0.5"/>')
-    }
-  }
-
-  // net bag (hip) — tidy sack under the body
-  if (o.net > 0 || o.bag) {
-    var br = 4.5 + (o.bag ? 1.8 : 0) + (o.net || 0) * 0.35
-    var bagY = chestRy + 1
-    s.push('<ellipse cx="-6" cy="' + (bagY + br * 0.35) + '" rx="' + (br * 0.7) + '" ry="' + br + '" fill="#6a5238"/>')
-    s.push('<path d="M-6,' + bagY + ' L-6,' + (bagY + br * 0.9) + ' M-8.5,' + (bagY + br * 0.4) +
-      ' L-3.5,' + (bagY + br * 0.4) + '" stroke="#d4b878" stroke-width="0.7" fill="none"/>')
-    s.push('<path d="M1,3 Q-2,' + bagY + ' -5,' + bagY + '" stroke="#8a6a40" stroke-width="1.5" fill="none"/>')
-    if (o.bag) {
-      s.push('<circle cx="-5.5" cy="' + (bagY + br * 0.4) + '" r="2" fill="#d4a574"/>')
-    }
-  }
-
-  // —— ARMS (streamlined forward) ——
+  // —— ARMS (streamlined forward; knife arm extends further when drawn) ——
+  var handX = knifeDrawn ? 26 : 21.5
+  var handY = knifeDrawn ? 7 : 6
   s.push('<g stroke="' + c.skin + '" stroke-linecap="round" fill="none">')
-  s.push('<path d="M8 4 Q14 8 20 6" stroke-width="' + armThick + '"/>')
+  s.push('<path d="M8 4 Q14 8 ' + handX + ' ' + handY + '" stroke-width="' + armThick + '"/>')
   s.push('<path d="M8 -4 Q14 -7 19 -5" stroke-width="' + armThick + '"/>')
   s.push('</g>')
-  s.push('<ellipse cx="21.5" cy="6" rx="2.6" ry="2" fill="' + c.skin + '"/>')
+  s.push('<ellipse cx="' + handX + '" cy="' + handY + '" rx="2.6" ry="2" fill="' + c.skin + '"/>')
   s.push('<ellipse cx="20.5" cy="-5" rx="2.6" ry="2" fill="' + c.skin + '"/>')
 
-  // knife in lower hand
-  if (o.knife > 0) {
-    s.push('<rect x="20" y="4.2" width="5" height="3.4" rx="0.6" fill="#6b3a18"/>')
-    s.push('<rect x="24.5" y="3.2" width="2" height="5.4" fill="#c9a227"/>')
-    s.push('<polygon points="26.5,5.8 ' + (33 + o.knife) + ',3.8 ' + (34 + o.knife) + ',5.8 ' +
-      (33 + o.knife) + ',7.8" fill="#e0c878"/>')
+  // bronze knife — only when auto-deployed (kelp / eels)
+  if (knifeDrawn) {
+    var tipX = handX + 14
+    s.push('<rect x="' + (handX - 1) + '" y="' + (handY - 1.6) + '" width="5" height="3.2" rx="0.5" fill="#6b3a18"/>')
+    s.push('<rect x="' + (handX + 3.5) + '" y="' + (handY - 2.4) + '" width="2.2" height="4.8" fill="#c9a227"/>')
+    s.push('<polygon points="' + (handX + 5.5) + ',' + handY + ' ' + tipX + ',' + (handY - 3) + ' ' +
+      (tipX + 2) + ',' + handY + ' ' + tipX + ',' + (handY + 3) + '" fill="#e8d49a" stroke="#a89050" stroke-width="0.5"/>')
   }
 
   // —— HEAD (clean profile) ——
   s.push('<ellipse cx="13" cy="0" rx="3.5" ry="4.5" fill="' + c.skin + '"/>')
-  s.push('<circle cx="19" cy="0" r="' + headR + '" fill="url(#skin' + uid + ')"/>')
-  // brow ridge + cheek
-  s.push('<ellipse cx="21" cy="-1" rx="4" ry="4.5" fill="' + c.skin + '"/>')
-  // nose (small wedge)
+  s.push('<circle cx="19" cy="0" r="' + headR + '" fill="' + c.skin + '"/>')
+  // cheek / jaw
+  s.push('<ellipse cx="21.5" cy="1" rx="3.8" ry="4.2" fill="' + c.skin + '"/>')
+  // nose
   s.push('<path d="M24.5,-1 L27.5,0.6 L24.2,1.5Z" fill="' + c.skinDeep + '"/>')
   // ear
   s.push('<ellipse cx="15.5" cy="2.5" rx="1.8" ry="2.4" fill="' + c.skinDeep + '"/>')
   // mouth
   s.push('<path d="M23.5,2.8 Q25,3.6 26.2,2.6" stroke="#a06050" stroke-width="0.9" fill="none" stroke-linecap="round"/>')
 
-  // —— HAIR: short Greek crop — filled clumps only ——
-  // main cap over skull
-  s.push('<path d="M13.5,-3.5 Q14.5,-10 20,-10.5 Q25,-10 25.5,-4 Q24,-8 19,-8.5 Q14.5,-8 13.5,-3.5Z" fill="' + c.hair + '"/>')
-  // crown bulk
-  s.push('<ellipse cx="17.5" cy="-6.5" rx="7" ry="4.2" fill="' + c.hair + '"/>')
-  // neat nape (one shape, not strands)
-  s.push('<path d="M13,-1 Q10,-3 9.5,3 Q12,2 14,1.5Z" fill="' + c.hair + '"/>')
-  // wet lock swept back (ONE soft filled shape)
-  s.push('<path d="M12,0 Q6,-1 3,3 Q7,2 12,2Z" fill="' + c.hairLite + '"/>')
-  if (fit > 0.45) {
-    // fuller hero hair
-    s.push('<path d="M11,1 Q5,2 2,6 Q6,4 12,3Z" fill="' + c.hair + '"/>')
-    s.push('<circle cx="19" cy="-9.5" r="2.2" fill="' + c.hairLite + '"/>')
-    s.push('<circle cx="22.5" cy="-8.5" r="1.8" fill="' + c.hair + '"/>')
-  } else {
-    s.push('<circle cx="18.5" cy="-9" r="1.7" fill="' + c.hairLite + '"/>')
-    s.push('<circle cx="21.5" cy="-8.2" r="1.5" fill="' + c.hair + '"/>')
+  // —— HAIR: stays on the head (never covers the torso) ——
+  // skull cap
+  s.push('<ellipse cx="17" cy="-5.5" rx="7.5" ry="5" fill="' + c.hair + '"/>')
+  // front hairline over forehead
+  s.push('<path d="M12,-2 Q14,-9 20,-9.5 Q25,-9 25,-3 Q23,-7 18,-7.2 Q13.5,-6.5 12,-2Z" fill="' + c.hair + '"/>')
+  // small nape only (behind ear, not down the back)
+  s.push('<ellipse cx="13.5" cy="-1" rx="2.8" ry="3.2" fill="' + c.hair + '"/>')
+  // curly puffs on top
+  s.push('<circle cx="16" cy="-8.5" r="' + (2 + fit) + '" fill="' + c.hairLite + '"/>')
+  s.push('<circle cx="20.5" cy="-8" r="' + (1.7 + fit * 0.6) + '" fill="' + c.hair + '"/>')
+  if (fit > 0.5) {
+    s.push('<circle cx="18.5" cy="-10" r="2" fill="' + c.hair + '"/>')
+    s.push('<ellipse cx="12.5" cy="-4" rx="2.2" ry="2.8" fill="' + c.hairLite + '"/>')
   }
 
   // face: mask or eye
@@ -212,13 +177,6 @@ function buildDiverSvg (opts) {
     s.push('<circle cx="25" cy="-1.5" r="0.3" fill="#fff" fill-opacity="0.8"/>')
     // brow
     s.push('<path d="M22,-3.2 Q24.5,-4 26.5,-2.5" stroke="' + c.hair + '" stroke-width="1.2" fill="none" stroke-linecap="round"/>')
-  }
-
-  // amulet — small gold medallion (not a UI arrow)
-  if (o.amulet > 0) {
-    s.push('<circle cx="4" cy="1" r="' + (2.6 + o.amulet * 0.15) + '" fill="#e8c84a"/>')
-    s.push('<circle cx="4" cy="1" r="' + (3.6 + o.amulet * 0.15) + '" fill="none" stroke="#5ec4e0" stroke-width="1" stroke-opacity="0.7"/>')
-    s.push('<circle cx="4" cy="1" r="1" fill="#0d4f63"/>')
   }
 
   // breath bubbles near lips
@@ -468,9 +426,8 @@ function diverSpriteKey (opts) {
   return [
     'diver',
     Math.round((o.fit || 0) * 10),
-    o.fins | 0, o.mask | 0, o.lead | 0, o.knife | 0,
-    o.net | 0, o.amulet | 0, o.lens | 0,
-    o.bag ? 1 : 0,
+    o.fins | 0, o.mask | 0, o.lens | 0,
+    o.knifeDrawn ? 1 : 0,
     Math.round((o.kick || 0) * 3)
   ].join('_')
 }
@@ -481,17 +438,18 @@ function drawDiverSprite (ctx, x, y, dive, t) {
   var gear = dive.gear || {}
   var st = dive.stats || {}
   var kick = Math.sin(player.kickPhase || t * 8)
+  // knife pops out only when cutting kelp or fending off eels
+  var knifeDrawn = !!(st.knife > 0 && (
+    (player.knifeFlash && player.knifeFlash > 0) ||
+    (dive.entangled > 0.05)
+  ))
   var opts = {
     fit: st.fitness || 0,
     fins: gear.fins || 0,
     mask: gear.mask || 0,
-    lead: gear.lead || 0,
-    knife: gear.knife || 0,
-    net: gear.net || 0,
-    amulet: gear.amulet || 0,
     lens: gear.lens || 0,
-    bag: dive.bag && dive.bag.length > 0,
-    kick: kick
+    kick: kick,
+    knifeDrawn: knifeDrawn
   }
   var key = diverSpriteKey(opts)
   var img = getSpriteImage(key, buildDiverSvg(opts))
