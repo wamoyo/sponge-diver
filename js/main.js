@@ -216,16 +216,17 @@ function bindTouchControls () {
 }
 
 // Side effect: show / hide on-screen controls for dive mode
+// Always show while diving so a phone with odd UA detection is never keyboard-locked.
 function setTouchControlsVisible (visible) {
   var el = document.getElementById('touch-controls')
   if (!el) return
-  var show = visible && isTouchDevice()
-  el.hidden = !show
-  if (!show && dive) {
+  el.hidden = !visible
+  if (!visible && dive) {
     dive.stick.x = 0
     dive.stick.y = 0
   }
-  document.body.classList.toggle('touch-ui', show)
+  document.body.classList.toggle('touch-ui', visible)
+  document.body.classList.toggle('touch-device', isTouchDevice())
 }
 
 // Side effect: main rAF loop
@@ -236,6 +237,11 @@ function frame (ts) {
   if (mode === 'dive' && dive) {
     if (!dive.ended) {
       stepDive(dive, dt)
+    }
+    // highlight Surface when the boat is in reach
+    var surf = document.getElementById('btn-surface')
+    if (surf) {
+      surf.classList.toggle('ready', !!dive.nearBoat && !dive.ended)
     }
     renderDive(ctx, canvas, dive, cam)
     if (dive.ended) {

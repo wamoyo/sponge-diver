@@ -38,53 +38,81 @@ function lerpHex (a, b, t) {
 }
 
 // Pure: build diver SVG facing +x (head right). Kick -1..1 for leg offset.
-// Style: same flat readable language as Poseidon — filled shapes, not stroke-soup.
+// Fitness changes SHAPE (athlete vs soft), not just “bigger + tanner”.
 // opts: { fit, fins, mask, lens, kick, knifeDrawn }
-// (lead / net / amulet are gameplay-only — not drawn)
 function buildDiverSvg (opts) {
   var o = opts || {}
-  var fit = o.fit || 0
+  var fit = Math.max(0, Math.min(1, o.fit || 0))
   var kick = o.kick || 0
   var c = spriteSkin(fit)
-  // fitness: broader chest, thicker limbs, deeper tan (via c)
-  var m = 1 + fit * 0.22
-  var legThick = 3.2 + fit * 1.4
-  var armThick = 2.8 + fit * 1.1
-  var chestRx = 11 * m
-  var chestRy = 7.5 * m
-  var headR = 7.2 + fit * 0.3
-  // flutter: upper leg vs lower leg offset
+  var knifeDrawn = !!o.knifeDrawn
+
+  // —— athletic metrics (low fit = soft, high fit = free-diver athlete) ——
+  // shoulder depth (lateral half-width near head), waist (near hips), length
+  var shoulder = 5.0 + fit * 3.8          // broader shoulders
+  var waist = 6.4 - fit * 2.2             // lean waist when fit (not fatter)
+  var torsoLen = 11.5                     // keep overall size stable
+  var thigh = 2.4 + fit * 3.6             // thick athletic thighs
+  var calf = 1.9 + fit * 1.4              // calves grow, still taper under thigh
+  var armUpper = 2.2 + fit * 2.4          // delts / upper arm
+  var armFore = 1.9 + fit * 0.9
+  var headR = 7.0 + fit * 0.12            // head stays similar
+  var hipCloth = 7.0 - fit * 1.2          // tighter wrap when lean
+
+  // flutter kick offsets
   var k1 = kick * 5
   var k2 = -kick * 5
-  var hipY = 0
-  var knee1 = -4 + k1 * 0.4
-  var knee2 = 4 + k2 * 0.4
-  var ankle1 = -6 + k1
-  var ankle2 = 6 + k2
+  var knee1 = -3.5 + k1 * 0.35
+  var knee2 = 3.5 + k2 * 0.35
+  var ankle1 = -5.5 + k1
+  var ankle2 = 5.5 + k2
+  var ankleX = -34
+  var hipX = -6
   var finLen = o.fins > 0 ? 20 + o.fins * 2.5 : 0
   var finCol = o.fins >= 4 ? '#0e8a7a' : o.fins >= 2 ? '#1a6b6b' : '#1a4050'
-  var knifeDrawn = !!o.knifeDrawn
+
+  // muscle line opacity
+  var def = Math.max(0, (fit - 0.2) / 0.8) // 0 at low, 1 at max
+  var defA = (0.12 + def * 0.28).toFixed(2)
 
   var s = []
   s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -30 112 60" width="224" height="120">')
 
-  // soft lamp glow (simple translucent discs — no harsh black halo)
   if (o.lens > 0) {
     s.push('<circle cx="10" cy="0" r="' + (20 + o.lens * 2) + '" fill="#ffdc78" fill-opacity="0.18"/>')
     s.push('<circle cx="12" cy="0" r="' + (10 + o.lens) + '" fill="#ffe9a0" fill-opacity="0.22"/>')
   }
 
-  // —— LEGS — longer so feet/fins stay attached to the body ——
-  var ankleX = -34
-  s.push('<g stroke="' + c.skin + '" stroke-linecap="round" fill="none">')
-  s.push('<path d="M-5 ' + hipY + ' Q-18 ' + knee1 + ' ' + ankleX + ' ' + ankle1 + '" stroke-width="' + legThick + '"/>')
-  s.push('<path d="M-5 ' + hipY + ' Q-18 ' + knee2 + ' ' + ankleX + ' ' + ankle2 + '" stroke-width="' + legThick + '"/>')
-  s.push('</g>')
-  // calf highlight
-  s.push('<g stroke="' + c.skinDeep + '" stroke-linecap="round" fill="none" stroke-opacity="0.35">')
-  s.push('<path d="M-12 ' + (knee1 * 0.3) + ' Q-22 ' + knee1 + ' ' + (ankleX + 2) + ' ' + ankle1 + '" stroke-width="' + (legThick * 0.45) + '"/>')
-  s.push('<path d="M-12 ' + (knee2 * 0.3) + ' Q-22 ' + knee2 + ' ' + (ankleX + 2) + ' ' + ankle2 + '" stroke-width="' + (legThick * 0.45) + '"/>')
-  s.push('</g>')
+  // —— LEGS: thigh bulge → calf taper (athlete), even sticks (novice) ——
+  // filled tapered limbs via dual strokes (outer skin + inner shade)
+  function legPath (kneeY, ankleY, sideSign) {
+    var th = thigh
+    var cf = calf
+    // thigh (hip → mid)
+    s.push('<path d="M' + hipX + ' 0 Q-16 ' + kneeY + ' -22 ' + (kneeY * 0.9) +
+      '" stroke="' + c.skin + '" stroke-width="' + th + '" stroke-linecap="round" fill="none"/>')
+    // calf (mid → ankle), thinner taper
+    s.push('<path d="M-21 ' + (kneeY * 0.75) + ' Q-28 ' + (ankleY * 0.7) + ' ' + ankleX + ' ' + ankleY +
+      '" stroke="' + c.skin + '" stroke-width="' + cf + '" stroke-linecap="round" fill="none"/>')
+    // quad sweep
+    if (fit > 0.22) {
+      s.push('<path d="M' + (hipX - 1) + ' ' + (sideSign * 1.1) + ' Q-15 ' + (kneeY + sideSign * 0.9) +
+        ' -21 ' + (kneeY * 0.65) + '" stroke="' + c.skinDeep + '" stroke-width="' +
+        (1.4 + fit * 1.2) + '" stroke-opacity="' + defA + '" stroke-linecap="round" fill="none"/>')
+    }
+    // thigh mass + calf head when athletic
+    if (fit > 0.35) {
+      s.push('<ellipse cx="-14" cy="' + (kneeY * 0.45) + '" rx="' + (2.5 + fit * 1.8) +
+        '" ry="' + (2 + fit) + '" fill="' + c.skinDeep + '" fill-opacity="' + (0.12 + fit * 0.14) + '"/>')
+    }
+    if (fit > 0.5) {
+      s.push('<ellipse cx="-27" cy="' + (ankleY * 0.5 + kneeY * 0.25) + '" rx="' + (2.4 + fit * 0.8) +
+        '" ry="' + (1.8 + fit * 0.6) + '" fill="' + c.skinDeep + '" fill-opacity="' + (0.14 + fit * 0.12) + '"/>')
+    }
+  }
+
+  legPath(knee1, ankle1, -1)
+  legPath(knee2, ankle2, 1)
 
   // feet / fins
   if (o.fins > 0) {
@@ -99,68 +127,131 @@ function buildDiverSvg (opts) {
   } else {
     s.push('<ellipse cx="' + (ankleX - 1) + '" cy="' + ankle1 + '" rx="4.5" ry="2.8" fill="' + c.skin + '"/>')
     s.push('<ellipse cx="' + (ankleX - 1) + '" cy="' + ankle2 + '" rx="4.5" ry="2.8" fill="' + c.skin + '"/>')
-    s.push('<path d="M' + (ankleX - 3) + ' ' + (ankle1 - 2) + ' Q' + ankleX + ' ' + ankle1 + ' ' + (ankleX - 3) + ' ' + (ankle1 + 2) + '" stroke="#5a3a22" stroke-width="1.2" fill="none"/>')
-    s.push('<path d="M' + (ankleX - 3) + ' ' + (ankle2 - 2) + ' Q' + ankleX + ' ' + ankle2 + ' ' + (ankleX - 3) + ' ' + (ankle2 + 2) + '" stroke="#5a3a22" stroke-width="1.2" fill="none"/>')
+    s.push('<path d="M' + (ankleX - 3) + ' ' + (ankle1 - 2) + ' Q' + ankleX + ' ' + ankle1 + ' ' +
+      (ankleX - 3) + ' ' + (ankle1 + 2) + '" stroke="#5a3a22" stroke-width="1.2" fill="none"/>')
+    s.push('<path d="M' + (ankleX - 3) + ' ' + (ankle2 - 2) + ' Q' + ankleX + ' ' + ankle2 + ' ' +
+      (ankleX - 3) + ' ' + (ankle2 + 2) + '" stroke="#5a3a22" stroke-width="1.2" fill="none"/>')
   }
 
-  // —— TORSO (solid fills only — gradients rendered black in some paths) ——
-  s.push('<ellipse cx="0" cy="0" rx="' + chestRx + '" ry="' + chestRy + '" fill="' + c.skin + '"/>')
-  // belly shade
-  s.push('<ellipse cx="-2" cy="2" rx="' + (chestRx * 0.7) + '" ry="' + (chestRy * 0.55) + '" fill="' + c.skinDeep + '" fill-opacity="0.35"/>')
-  // shoulder / upper chest
-  s.push('<ellipse cx="8" cy="-1" rx="' + (5.5 + fit * 1.5) + '" ry="' + (5.5 + fit) + '" fill="' + c.skin + '"/>')
+  // —— TORSO: V-taper athlete vs soft oval novice ——
+  // Built as a single filled path: wide at shoulders (near +x), narrow at hips (near -x)
+  var shX = torsoLen * 0.45
+  var midX = 0
+  var hipTx = -torsoLen * 0.75
+  // soft: more equal shoulder/waist; fit: big shoulder, tight waist
+  var sh = shoulder
+  var wa = waist
+  // top edge (back) and bottom edge (belly) of profile
+  s.push('<path d="' +
+    'M' + hipTx + ',' + (-wa * 0.55) +
+    ' C' + midX + ',' + (-sh * 0.75) + ' ' + (shX - 2) + ',' + (-sh) + ' ' + shX + ',' + (-sh * 0.85) +
+    ' L' + (shX + 2) + ',0' +
+    ' L' + shX + ',' + (sh * 0.85) +
+    ' C' + (shX - 2) + ',' + sh + ' ' + midX + ',' + (sh * 0.7) + ' ' + hipTx + ',' + (wa * 0.55) +
+    ' C' + (hipTx - 1) + ',0 ' + (hipTx - 1) + ',0 ' + hipTx + ',' + (-wa * 0.55) +
+    'Z" fill="' + c.skin + '"/>')
+
+  // soft belly only when UNFIT (fit removes the soft gut)
+  if (fit < 0.45) {
+    var belly = (0.45 - fit) * 4.5
+    s.push('<ellipse cx="' + (midX - 1) + '" cy="1.5" rx="' + (5 + belly * 0.3) +
+      '" ry="' + (3.5 + belly) + '" fill="' + c.skinDeep + '" fill-opacity="0.28"/>')
+  }
+
+  // powerful pec / chest shelf when fit (upper torso toward head)
+  if (fit > 0.25) {
+    s.push('<ellipse cx="' + (shX - 1) + '" cy="-1.2" rx="' + (3.5 + fit * 2) +
+      '" ry="' + (2.8 + fit * 1.8) + '" fill="' + c.skinDeep + '" fill-opacity="' + (0.12 + fit * 0.18) + '"/>')
+    s.push('<ellipse cx="' + (shX - 1) + '" cy="1.2" rx="' + (3.2 + fit * 1.6) +
+      '" ry="' + (2.4 + fit * 1.4) + '" fill="' + c.skinDeep + '" fill-opacity="' + (0.1 + fit * 0.14) + '"/>')
+  }
+
+  // lat / side contour line
+  if (fit > 0.35) {
+    s.push('<path d="M' + (shX - 1) + ' ' + (-sh * 0.5) + ' Q' + midX + ' ' + (-wa * 0.2) + ' ' +
+      hipTx + ' ' + (-wa * 0.2) + '" stroke="' + c.skinDeep + '" stroke-width="1.2" stroke-opacity="' +
+      defA + '" fill="none" stroke-linecap="round"/>')
+  }
+
+  // abs (only high fitness — lean midsection)
+  if (fit > 0.5) {
+    var absOp = (0.1 + (fit - 0.5) * 0.35).toFixed(2)
+    for (var ai = 0; ai < 3; ai++) {
+      var ax = midX - 1 - ai * 2.2
+      s.push('<ellipse cx="' + ax + '" cy="-1.6" rx="1.8" ry="1.1" fill="none" stroke="' +
+        c.skinDeep + '" stroke-width="0.9" stroke-opacity="' + absOp + '"/>')
+      s.push('<ellipse cx="' + ax + '" cy="1.6" rx="1.8" ry="1.1" fill="none" stroke="' +
+        c.skinDeep + '" stroke-width="0.9" stroke-opacity="' + absOp + '"/>')
+    }
+  }
+
+  // deltoid cap at shoulder (near head)
+  s.push('<ellipse cx="' + (shX + 1) + '" cy="0" rx="' + (3.2 + fit * 2.2) +
+    '" ry="' + (4.2 + fit * 2.5) + '" fill="' + c.skin + '"/>')
   if (fit > 0.4) {
-    s.push('<ellipse cx="6" cy="-2.5" rx="3.5" ry="2.2" fill="' + c.skinDeep + '" fill-opacity="0.25"/>')
+    s.push('<path d="M' + shX + ' ' + (-sh * 0.4) + ' Q' + (shX + 3) + ' 0 ' + shX + ' ' +
+      (sh * 0.4) + '" stroke="' + c.skinDeep + '" stroke-width="1.4" stroke-opacity="' +
+      defA + '" fill="none"/>')
   }
 
-  // terracotta perizoma at hips
-  s.push('<ellipse cx="-9" cy="0" rx="8" ry="' + (chestRy + 0.2) + '" fill="' + c.cloth + '"/>')
-  s.push('<ellipse cx="-8" cy="-2" rx="4.5" ry="' + (chestRy * 0.5) + '" fill="' + c.clothLite + '" fill-opacity="0.8"/>')
+  // terracotta perizoma — tighter on athletes
+  s.push('<ellipse cx="' + (hipTx + 1) + '" cy="0" rx="' + (hipCloth * 0.55) +
+    '" ry="' + hipCloth + '" fill="' + c.cloth + '"/>')
+  s.push('<ellipse cx="' + (hipTx + 2) + '" cy="-1.5" rx="' + (hipCloth * 0.3) +
+    '" ry="' + (hipCloth * 0.55) + '" fill="' + c.clothLite + '" fill-opacity="0.8"/>')
 
-  // —— ARMS (streamlined forward; knife arm extends further when drawn) ——
+  // —— ARMS: thick upper arm, thinner forearm when fit ——
   var handX = knifeDrawn ? 26 : 21.5
   var handY = knifeDrawn ? 7 : 6
-  s.push('<g stroke="' + c.skin + '" stroke-linecap="round" fill="none">')
-  s.push('<path d="M8 4 Q14 8 ' + handX + ' ' + handY + '" stroke-width="' + armThick + '"/>')
-  s.push('<path d="M8 -4 Q14 -7 19 -5" stroke-width="' + armThick + '"/>')
-  s.push('</g>')
+  // upper arm
+  s.push('<path d="M' + (shX + 2) + ' 3.5 Q14 7 17 6.2" stroke="' + c.skin +
+    '" stroke-width="' + armUpper + '" stroke-linecap="round" fill="none"/>')
+  s.push('<path d="M' + (shX + 2) + ' -3.5 Q14 -6 17 -5" stroke="' + c.skin +
+    '" stroke-width="' + armUpper + '" stroke-linecap="round" fill="none"/>')
+  // forearm
+  s.push('<path d="M17 6.2 Q20 7.2 ' + handX + ' ' + handY + '" stroke="' + c.skin +
+    '" stroke-width="' + armFore + '" stroke-linecap="round" fill="none"/>')
+  s.push('<path d="M17 -5 Q19 -5.5 20.5 -5" stroke="' + c.skin +
+    '" stroke-width="' + armFore + '" stroke-linecap="round" fill="none"/>')
   s.push('<ellipse cx="' + handX + '" cy="' + handY + '" rx="2.6" ry="2" fill="' + c.skin + '"/>')
   s.push('<ellipse cx="20.5" cy="-5" rx="2.6" ry="2" fill="' + c.skin + '"/>')
+  // bicep hint
+  if (fit > 0.4) {
+    s.push('<ellipse cx="13" cy="5.5" rx="' + (1.8 + fit) + '" ry="' + (1.4 + fit * 0.6) +
+      '" fill="' + c.skinDeep + '" fill-opacity="' + (0.15 + fit * 0.15) + '"/>')
+  }
 
-  // bronze knife — only when auto-deployed (kelp / eels)
+  // bronze knife — only when auto-deployed
   if (knifeDrawn) {
     var tipX = handX + 14
     s.push('<rect x="' + (handX - 1) + '" y="' + (handY - 1.6) + '" width="5" height="3.2" rx="0.5" fill="#6b3a18"/>')
     s.push('<rect x="' + (handX + 3.5) + '" y="' + (handY - 2.4) + '" width="2.2" height="4.8" fill="#c9a227"/>')
     s.push('<polygon points="' + (handX + 5.5) + ',' + handY + ' ' + tipX + ',' + (handY - 3) + ' ' +
-      (tipX + 2) + ',' + handY + ' ' + tipX + ',' + (handY + 3) + '" fill="#e8d49a" stroke="#a89050" stroke-width="0.5"/>')
+      (tipX + 2) + ',' + handY + ' ' + tipX + ',' + (handY + 3) +
+      '" fill="#e8d49a" stroke="#a89050" stroke-width="0.5"/>')
   }
 
-  // —— HEAD (clean profile) ——
-  s.push('<ellipse cx="13" cy="0" rx="3.5" ry="4.5" fill="' + c.skin + '"/>')
+  // —— HEAD ——
+  s.push('<ellipse cx="13" cy="0" rx="3.2" ry="4.2" fill="' + c.skin + '"/>')
   s.push('<circle cx="19" cy="0" r="' + headR + '" fill="' + c.skin + '"/>')
-  // cheek / jaw
-  s.push('<ellipse cx="21.5" cy="1" rx="3.8" ry="4.2" fill="' + c.skin + '"/>')
-  // nose
+  s.push('<ellipse cx="21.5" cy="1" rx="3.6" ry="4" fill="' + c.skin + '"/>')
+  // stronger jaw when fit
+  if (fit > 0.4) {
+    s.push('<path d="M20 3.5 Q22 5.2 24.5 3" stroke="' + c.skinDeep + '" stroke-width="1.3" stroke-opacity="' +
+      (0.2 + fit * 0.25) + '" fill="none"/>')
+  }
   s.push('<path d="M24.5,-1 L27.5,0.6 L24.2,1.5Z" fill="' + c.skinDeep + '"/>')
-  // ear
   s.push('<ellipse cx="15.5" cy="2.5" rx="1.8" ry="2.4" fill="' + c.skinDeep + '"/>')
-  // mouth
   s.push('<path d="M23.5,2.8 Q25,3.6 26.2,2.6" stroke="#a06050" stroke-width="0.9" fill="none" stroke-linecap="round"/>')
 
-  // —— HAIR: stays on the head (never covers the torso) ——
-  // skull cap
+  // hair
   s.push('<ellipse cx="17" cy="-5.5" rx="7.5" ry="5" fill="' + c.hair + '"/>')
-  // front hairline over forehead
   s.push('<path d="M12,-2 Q14,-9 20,-9.5 Q25,-9 25,-3 Q23,-7 18,-7.2 Q13.5,-6.5 12,-2Z" fill="' + c.hair + '"/>')
-  // small nape only (behind ear, not down the back)
   s.push('<ellipse cx="13.5" cy="-1" rx="2.8" ry="3.2" fill="' + c.hair + '"/>')
-  // curly puffs on top
-  s.push('<circle cx="16" cy="-8.5" r="' + (2 + fit) + '" fill="' + c.hairLite + '"/>')
-  s.push('<circle cx="20.5" cy="-8" r="' + (1.7 + fit * 0.6) + '" fill="' + c.hair + '"/>')
+  s.push('<circle cx="16" cy="-8.5" r="' + (1.9 + fit * 0.5) + '" fill="' + c.hairLite + '"/>')
+  s.push('<circle cx="20.5" cy="-8" r="' + (1.6 + fit * 0.4) + '" fill="' + c.hair + '"/>')
   if (fit > 0.5) {
-    s.push('<circle cx="18.5" cy="-10" r="2" fill="' + c.hair + '"/>')
-    s.push('<ellipse cx="12.5" cy="-4" rx="2.2" ry="2.8" fill="' + c.hairLite + '"/>')
+    s.push('<circle cx="18.5" cy="-10" r="1.8" fill="' + c.hair + '"/>')
   }
 
   // face: mask or eye
@@ -175,11 +266,10 @@ function buildDiverSvg (opts) {
     s.push('<circle cx="24.4" cy="-1.2" r="1.15" fill="#3d6a58"/>')
     s.push('<circle cx="24.6" cy="-1.2" r="0.55" fill="#111"/>')
     s.push('<circle cx="25" cy="-1.5" r="0.3" fill="#fff" fill-opacity="0.8"/>')
-    // brow
-    s.push('<path d="M22,-3.2 Q24.5,-4 26.5,-2.5" stroke="' + c.hair + '" stroke-width="1.2" fill="none" stroke-linecap="round"/>')
+    s.push('<path d="M22,-3.2 Q24.5,-4 26.5,-2.5" stroke="' + c.hair +
+      '" stroke-width="1.2" fill="none" stroke-linecap="round"/>')
   }
 
-  // breath bubbles near lips
   s.push('<circle cx="29" cy="-3.5" r="1.4" fill="#c8f0ff" fill-opacity="0.5"/>')
   s.push('<circle cx="32" cy="-5.5" r="1" fill="#c8f0ff" fill-opacity="0.35"/>')
 

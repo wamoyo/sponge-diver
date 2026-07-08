@@ -1512,14 +1512,17 @@ function drawHud (ctx, dive, w, h) {
     ctx.fillText('Ink-blinded!', 230, 29)
   }
 
-  // near boat hint
+  // near boat hint (keyboard + mobile)
   if (dive.nearBoat) {
     ctx.fillStyle = 'rgba(0,0,0,0.55)'
-    ctx.fillRect(w / 2 - 120, h - 52, 240, 32)
+    ctx.fillRect(w / 2 - 130, h - 52, 260, 32)
     ctx.fillStyle = '#f4e4b0'
     ctx.font = '14px Georgia, serif'
     ctx.textAlign = 'center'
-    ctx.fillText('Press E / Space — End dive & sell', w / 2, h - 30)
+    var boatHint = ('ontouchstart' in window || (navigator.maxTouchPoints > 0))
+      ? 'Tap Surface — End dive & sell'
+      : 'E / Space or Surface — End dive & sell'
+    ctx.fillText(boatHint, w / 2, h - 30)
     ctx.textAlign = 'left'
   }
 

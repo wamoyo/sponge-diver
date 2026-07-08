@@ -74,9 +74,9 @@ function computeDiverStats (progress, owned) {
   var calm = gearCalm
   var knife = Math.floor(gearKnife)
 
-  // 0..1 "looks fitter" score from levels + temple training
-  var trainSum = (progress.trainBreath || 0) + (progress.trainSpeed || 0) + (progress.trainLungs || 0)
-  var fitness = Math.min(1, lv.level * 0.045 + trainSum * 0.028 + (progress.totalDives || 0) * 0.004)
+  // 0..1 athletic look — levels + temple training (speed training especially shows in the legs)
+  var trainSum = (progress.trainBreath || 0) + (progress.trainSpeed || 0) * 1.35 + (progress.trainLungs || 0)
+  var fitness = Math.min(1, lv.level * 0.055 + trainSum * 0.038 + (progress.totalDives || 0) * 0.005)
 
   return {
     level: lv.level,

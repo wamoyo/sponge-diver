@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Trident">
+  <!-- sea disc -->
+  <circle cx="16" cy="16" r="15" fill="#0d4f63"/>
+  <circle cx="16" cy="16" r="15" fill="none" stroke="#c9a227" stroke-width="1.5"/>
+  <!-- shaft -->
+  <rect x="14.5" y="12" width="3" height="15" rx="1" fill="#c9a227"/>
+  <!-- cross bar -->
+  <rect x="7" y="11" width="18" height="2.5" rx="1" fill="#e8d49a"/>
+  <!-- three prongs -->
+  <path d="M8 11.5 V5.5 c0-1 1.5-1.5 2.2-.4 L12.5 9.5" fill="none" stroke="#e8d49a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 11.5 V3.5" fill="none" stroke="#ffd700" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M24 11.5 V5.5 c0-1-1.5-1.5-2.2-.4 L19.5 9.5" fill="none" stroke="#e8d49a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- prong tips -->
+  <circle cx="16" cy="3.5" r="1.4" fill="#ffd700"/>
+  <circle cx="9.2" cy="5.2" r="1.1" fill="#e8d49a"/>
+  <circle cx="22.8" cy="5.2" r="1.1" fill="#e8d49a"/>
+  <!-- grip wrap -->
+  <rect x="14" y="22" width="4" height="2" rx="0.5" fill="#8b5a2b"/>
+  <rect x="14" y="25" width="4" height="2" rx="0.5" fill="#8b5a2b"/>
+</svg>

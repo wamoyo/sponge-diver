@@ -346,6 +346,17 @@ body.diving #game {
   letter-spacing: 0.04em;
 }
 
+/* Glows when you are at the boat and can sell */
+.touch-btn.ready {
+  box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.85), 0 4px 14px rgba(0, 0, 0, 0.35);
+  animation: surface-pulse 1s ease-in-out infinite;
+}
+
+@keyframes surface-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.15); }
+}
+
 .touch-btn.ghost {
   background: rgba(0, 0, 0, 0.45);
   border-color: rgba(255, 255, 255, 0.25);
@@ -354,10 +365,10 @@ body.diving #game {
   padding: 10px 14px;
 }
 
-/* Hide stick on pure mouse desktops (keyboard preferred); keep buttons available if shown */
+/* On mouse desktops, fade the stick slightly (buttons stay full) — still usable without keyboard */
 @media (pointer: fine) and (hover: hover) {
-  body:not(.touch-ui) #stick-zone {
-    opacity: 0.35;
+  body.touch-ui:not(.touch-device) #stick-zone {
+    opacity: 0.55;
   }
 }
 
